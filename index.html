@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Questionnaire Responses Viewer</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f0ebf8;
+      color: #202124;
+    }
+    .page {
+      max-width: 1100px;
+      margin: 30px auto;
+      padding: 0 15px 45px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #dadce0;
+      padding: 24px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .header-card { padding-top: 0; overflow: hidden; }
+    .top-bar { height: 10px; background: #673ab7; margin: 0 -24px 20px; }
+    h1 { font-size: 30px; font-weight: 500; margin: 0 0 10px; }
+    h2 { margin: 0 0 12px; font-size: 20px; font-weight: 500; }
+    p { line-height: 1.5; margin: 8px 0; }
+    .small { font-size: 14px; color: #5f6368; }
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr 220px 140px;
+      gap: 12px;
+      align-items: center;
+    }
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      font-size: 15px;
+      outline: none;
+      background: #fff;
+    }
+    input:focus, select:focus { border-color: #673ab7; }
+    button {
+      background: #673ab7;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 18px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    button:hover { background: #5e35b1; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .stat {
+      background: #fafafa;
+      border: 1px solid #e0e0e0;
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .stat .number { font-size: 34px; color: #673ab7; font-weight: 700; }
+    .stat .label { color: #5f6368; font-size: 14px; }
+    .response-card {
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-left: 6px solid #673ab7;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .response-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 14px;
+    }
+    .person { font-size: 20px; font-weight: 700; }
+    .respondent-number {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+      height: 34px;
+      margin-right: 10px;
+      border-radius: 50%;
+      background: #673ab7;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .responder-label {
+      color: #5f6368;
+      font-size: 13px;
+      margin-bottom: 3px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .badge {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #ede7f6;
+      color: #4527a0;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .date { color: #5f6368; font-size: 13px; margin-top: 5px; }
+    .qa {
+      border-top: 1px solid #eeeeee;
+      padding: 13px 0;
+    }
+    .qa:first-of-type { border-top: none; }
+    .question {
+      font-weight: 600;
+      color: #202124;
+      margin-bottom: 6px;
+    }
+    .answer {
+      color: #3c4043;
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 10px 12px;
+      white-space: pre-wrap;
+    }
+    .empty, .error, .loading {
+      text-align: center;
+      color: #5f6368;
+      padding: 35px 10px;
+    }
+    .error { color: #d93025; }
+    .link {
+      display: inline-block;
+      margin-top: 12px;
+      color: #673ab7;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    @media (max-width: 800px) {
+      .toolbar, .stats { grid-template-columns: 1fr; }
+      .response-head { flex-direction: column; }
+      h1 { font-size: 24px; }
+      .card { padding: 18px; }
+      .top-bar { margin: 0 -18px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="card header-card">
+      <div class="top-bar"></div>
+      <h1>Questionnaire Responses Viewer</h1>
+      <p>Training and Development Questionnaire — Ministry of Home Affairs, Maseru.</p>
+      <p class="small">This page reads saved answers from Firestore collection <b>questionnaire_responses</b>.</p>
+      <a class="link" href="index.html">← Back to questionnaire form</a>
+    </section>
+
+    <section class="card">
+      <div class="toolbar">
+        <input type="search" id="searchInput" placeholder="Search by participant name or answer..." />
+        <select id="roleFilter">
+          <option value="all">All categories</option>
+          <option value="Employee">Employee</option>
+          <option value="Employer / Manager">Employer / Manager</option>
+        </select>
+        <button id="refreshBtn">Refresh</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="number" id="totalCount">0</div><div class="label">Total Responses</div></div>
+        <div class="stat"><div class="number" id="employeeCount">0</div><div class="label">Employee Responses</div></div>
+        <div class="stat"><div class="number" id="managerCount">0</div><div class="label">Employer / Manager Responses</div></div>
+      </div>
+    </section>
+
+    <section id="responsesArea">
+      <div class="card loading">Loading responses...</div>
+    </section>
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyA7io-wPG3t9z_i0-I1UGa1rpNuYAwRB6s",
+      authDomain: "wasco-8b130.firebaseapp.com",
+      projectId: "wasco-8b130",
+      storageBucket: "wasco-8b130.firebasestorage.app",
+      messagingSenderId: "562131754359",
+      appId: "1:562131754359:web:abb271e6abc1708e4a5572",
+      measurementId: "G-EFCV4QFRX1"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const responsesArea = document.getElementById("responsesArea");
+    const searchInput = document.getElementById("searchInput");
+    const roleFilter = document.getElementById("roleFilter");
+    const refreshBtn = document.getElementById("refreshBtn");
+    let allResponses = [];
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function formatAnswer(answer) {
+      if (Array.isArray(answer)) return answer.length ? answer.join(", ") : "No answer";
+      return answer || "No answer";
+    }
+
+    function formatDate(createdAt) {
+      if (!createdAt) return "Date not available";
+      try {
+        const date = createdAt.toDate ? createdAt.toDate() : new Date(createdAt);
+        return date.toLocaleString();
+      } catch (e) {
+        return "Date not available";
+      }
+    }
+
+    function updateStats(data) {
+      document.getElementById("totalCount").textContent = data.length;
+      document.getElementById("employeeCount").textContent = data.filter(r => r.role === "Employee").length;
+      document.getElementById("managerCount").textContent = data.filter(r => r.role === "Employer / Manager").length;
+    }
+
+    function renderResponses() {
+      const search = searchInput.value.toLowerCase().trim();
+      const role = roleFilter.value;
+
+      let filtered = allResponses.filter(item => {
+        const searchableText = [
+          item.participantName,
+          item.role,
+          ...(item.responses || []).flatMap(pair => [pair.question, Array.isArray(pair.answer) ? pair.answer.join(" ") : pair.answer])
+        ].join(" ").toLowerCase();
+
+        const roleMatches = role === "all" || item.role === role;
+        const searchMatches = !search || searchableText.includes(search);
+        return roleMatches && searchMatches;
+      });
+
+      updateStats(allResponses);
+
+      if (!filtered.length) {
+        responsesArea.innerHTML = `<div class="card empty">No matching responses found.</div>`;
+        return;
+      }
+
+      responsesArea.innerHTML = filtered.map((item, index) => {
+        const pairs = Array.isArray(item.responses) ? item.responses : [];
+        const qaHtml = pairs.map(pair => `
+          <div class="qa">
+            <div class="question">${escapeHtml(pair.question)}</div>
+            <div class="answer">${escapeHtml(formatAnswer(pair.answer))}</div>
+          </div>
+        `).join("");
+
+        return `
+          <article class="response-card">
+            <div class="response-head">
+              <div>
+                <div class="responder-label">Responder ${index + 1}</div>
+                <div class="person"><span class="respondent-number">${index + 1}</span>${escapeHtml(item.participantName || "Unnamed participant")}</div>
+                <div class="date">Submitted: ${escapeHtml(formatDate(item.createdAt))}</div>
+              </div>
+              <span class="badge">${escapeHtml(item.role || "Unknown")}</span>
+            </div>
+            ${qaHtml || `<div class="empty">No question-answer pairs found for this response.</div>`}
+          </article>
+        `;
+      }).join("");
+    }
+
+    async function loadResponses() {
+      responsesArea.innerHTML = `<div class="card loading">Loading responses...</div>`;
+      try {
+        const snapshot = await db.collection("questionnaire_responses").orderBy("createdAt", "desc").get();
+        allResponses = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        renderResponses();
+      } catch (error) {
+        console.error(error);
+        responsesArea.innerHTML = `
+          <div class="card error">
+            Failed to load responses.<br><br>
+            Check your internet connection and Firestore rules. Your rules must allow <b>read</b> on <b>questionnaire_responses</b>.
+          </div>`;
+      }
+    }
+
+    searchInput.addEventListener("input", renderResponses);
+    roleFilter.addEventListener("change", renderResponses);
+    refreshBtn.addEventListener("click", loadResponses);
+    loadResponses();
+  </script>
+</body>
+</html>
